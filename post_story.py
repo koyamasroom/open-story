@@ -216,8 +216,10 @@ def main():
         return
 
     state = load_state()
-    # 手で動かした記録（テスト・確認）は数えない。毎日の自動で動いた日だけ「もう動いた」とみなす
-    if not args.manual and any(p["date"] == today and not p.get("manual") for p in state["posts"]):
+    # 手で動かしたテスト・確認は数えない。毎日の自動で動いた日と、手で本番を流した日は「もう動いた」とみなす
+    # （GitHubの起動が来なくて手で流したあとに、遅れた起動がもう1回流さないように）
+    if not args.manual and any(p["date"] == today and (not p.get("manual") or p.get("mode") == "本番")
+                               for p in state["posts"]):
         print("今日はもう動いているので、何もしません（予備の起動）")
         return
 
