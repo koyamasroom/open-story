@@ -184,11 +184,14 @@ def wait_until_open(now, day):
     if now < open_at:
         wait = (open_at - now).total_seconds()
         if wait > MAX_WAIT_MINUTES * 60:
-            raise StoryError(f"開店（{h}:{m:02d}）まで{int(wait // 60)}分もあるので、今回は何もしません。")
+            # 遅れて翌朝に来た予備の起動など。失敗メールは送らずに終わる
+            print(f"開店（{h}:{m:02d}）まで{int(wait // 60)}分もあるので、今回は何もしません。")
+            return False
         print(f"⏳ 開店 {h}:{m:02d} まで {int(wait // 60)}分{int(wait % 60)}秒 待ちます")
         time.sleep(wait)
     elif now > open_at + timedelta(minutes=MAX_LATE_MINUTES):
         raise StoryError(f"開店から{MAX_LATE_MINUTES}分以上すぎているので、今日は流しません。")
+    return True
 
 
 # ---------- 本体 ----------
@@ -233,8 +236,8 @@ def main():
     rel = nfc(f"{day}/{image.name}")
     print(f"{'🎬 今日の動画' if is_video(image) else '🖼 今日の画像'}：{STORE['folder']}/{rel}")
 
-    if not args.manual:
-        wait_until_open(datetime.now(JST), day)
+    if not args.manual and not wait_until_open(datetime.now(JST), day):
+        return
 
     media_id = None
     if mode == "dry":

@@ -1,6 +1,8 @@
 # 毎日、開店時刻にOPEN告知ストーリーを流す
 # 時間は世界標準時（UTC）で書く。日本時間 = UTC + 9時間
-# GitHubの起動は40分以上遅れることがある（2026-11-07 実際に約45分遅れ）ので、
+# GitHubの起動は遅れることがある（2026-11-07 約45分、2026-12-08〜 11〜15時間）ので、
+# 外の時計サービス（cron-job.org）からも mode=auto で起動してもらう。GitHubの定時起動は予備。
+# どちらも
 # 開店の70分・50分・30分前に起動して、開店時刻まで待ってから流す。2回目以降は「もう流していれば何もしない」
 name: OPEN告知ストーリー（イッツ）
 
@@ -15,9 +17,9 @@ on:
   workflow_dispatch:          # 手で動かすボタン（テスト用）
     inputs:
       mode:
-        description: "dry=テスト（つながない）／check=確認（投稿しない）／live=本番（流す）"
+        description: "dry=テスト（つながない）／check=確認（投稿しない）／live=本番（流す）／auto=毎日の自動と同じ動き（外の時計サービス用）"
         type: choice
-        options: [dry, check, live]
+        options: [dry, check, live, auto]
         default: dry
       day:
         description: "曜日（空なら今日）例：月"
@@ -48,8 +50,9 @@ jobs:
         env:
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
           # 手で動かした時は選んだモード。毎日の自動は、設定の変数 POST_MODE（無ければテスト）
-          POST_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || vars.POST_MODE || 'dry' }}
-          MANUAL: ${{ github.event_name == 'workflow_dispatch' }}
+          POST_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode != 'auto' && inputs.mode || vars.POST_MODE || 'dry' }}
+          # auto は外の時計サービス（cron-job.org）からの起動。毎日の自動と同じく、開店まで待って本番スイッチの設定で流す
+          MANUAL: ${{ github.event_name == 'workflow_dispatch' && inputs.mode != 'auto' }}
           DAY: ${{ inputs.day }}
         run: |
           ARGS=""
